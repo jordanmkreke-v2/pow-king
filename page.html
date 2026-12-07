@@ -374,7 +374,7 @@ function analyze(r) {
 
 function shortName(a) { return a.name.replace(/ (Mountain|Ski Valley)$/, "").replace("Aspen Snowmass", "Aspen").replace("Palisades Tahoe", "Palisades").replace("Arapahoe Basin", "A-Basin").toUpperCase(); }
 function heat(n) { return n >= 8 ? "heat h3" : n >= 3 ? "heat h2" : n >= 1 ? "heat h1" : ""; }
-function opensText(a) { if (a.isOpen) return "Open"; if (!a.opens) return "Opening TBA"; const today = a.days && a.days[PAST]; return a.opens === today ? "Opens today" : "Opens " + new Date(a.opens + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
+function opensText(a) { if (a.isOpen) return "Open"; if (!a.opens) return "Opening TBA"; const today = a.days && a.days[PAST]; if (today && a.opens < today) return "Opening TBA"; return a.opens === today ? "Opens today" : "Opens " + new Date(a.opens + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
 function dayName(iso) { const d = new Date(iso + "T12:00:00"); return d.toLocaleDateString(undefined, { weekday: "short" }); }
 function longDay(iso) { const d = new Date(iso + "T12:00:00"); return d.toLocaleDateString(undefined, { weekday: "long" }); }
 
@@ -448,7 +448,7 @@ function render(data, live) {
   else if (best) { word = shortName(best); cls = "maybe"; v = `<strong>${fmtIn(best.last24)}" of new snow among open resorts.</strong> Soft, not deep. Fun, not fall-line-face-shots fun.`; }
   else if (bigStorm && bigStorm.next5 >= 6) { word = "THOU HAST\nNO KING"; cls = "no"; v = `<strong>No fresh snow today,</strong> but ${bigStorm.name} is looking at ${fmtIn(bigStorm.next5)}" by ${longDay(bigStorm.peakDay)}${bigStorm.isOpen ? "" : " (" + opensText(bigStorm).replace("Opens", "opens") + ")"}. ${groom[0] ? "Meanwhile it's a groomer day at " + groom[0].name + "." : "The realm waits."}`; }
   else if (groom[0]) { word = "THOU HAST\nNO KING"; cls = "sky"; v = `<strong>No fresh snow, but it's bluebird at ${groom[0].name}:</strong> ${sky(groom[0].code).toLowerCase()}, ${Math.round(groom[0].tmax)}°, ${Math.round(groom[0].wind)} mph wind. Groomer day.`; }
-  else if (!open.length) { word = "THOU HAST\nNO KING"; cls = "no"; v = `<strong>The lifts have not yet turned.</strong> First chairs spin ${(() => { const n = all.filter(a => a.opens).sort((a, b) => a.opens < b.opens ? -1 : 1)[0]; return n ? "at " + n.name + " on " + new Date(n.opens + "T12:00:00").toLocaleDateString(undefined, { month: "long", day: "numeric" }) : "soon"; })()}.`; }
+  else if (!open.length) { word = "THOU HAST\nNO KING"; cls = "no"; v = `<strong>The lifts have not yet turned.</strong> First chairs spin ${(() => { const n = all.filter(a => a.opens && a.opens >= today).sort((a, b) => a.opens < b.opens ? -1 : 1)[0]; return n ? "at " + n.name + " on " + new Date(n.opens + "T12:00:00").toLocaleDateString(undefined, { month: "long", day: "numeric" }) : "soon"; })()}.`; }
   else { word = "THOU HAST\nNO KING"; cls = "no"; v = `<strong>No fresh snow, nothing big in the forecast.</strong> ${open.length <= 3 ? "Only " + open.map(a => a.name).join(" and ") + (open.length === 1 ? " is" : " are") + " spinning lifts anyway." : "Go for a bike ride and check back in a few days."} The realm waits.`; }
   // Colour rule: a resort name is blue (and wears the crown); NOBODY is red.
   const named = !word.startsWith("THOU HAST");

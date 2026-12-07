@@ -3,6 +3,7 @@
 Usage: python3 -I fetch_snapshot.py [out.json]
 """
 import json, re, sys, time, urllib.request, urllib.parse, datetime
+from zoneinfo import ZoneInfo
 
 RESORTS = [
     # name, state, lat, lon, elevation_m (roughly upper mountain), skicentral slug, projected opening (Ikon, tentative 26/27; None = TBA), onthesnow path
@@ -177,6 +178,13 @@ def main():
             opens = (report or {}).get("opening_date") or r[6]
             if status == "open" and report and report.get("opening_date"):
                 opens = report["opening_date"]
+            # A projected opening date that has already passed while the resort
+            # is still closed is stale (the resort delayed opening): drop it so
+            # the page shows "Opening TBA" instead of a date in the past.
+            if status == "closed" and opens:
+                today = datetime.datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
+                if opens < today:
+                    opens = None
             results.append({
                 "name": r[0], "state": r[1], "lat": r[2], "lon": r[3], "elev_m": r[4],
                 "slug": r[5], "opens": opens, "status": status, "detail": detail, "report": report, **wx,
