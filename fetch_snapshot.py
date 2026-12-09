@@ -83,8 +83,16 @@ def open_status():
     if not html:
         return None
     out = {}
-    for m in re.finditer(r'class="opendetails inline">\s*<a href="([a-z0-9.\-]+)-skireport\.html">[^<]+</a>.*?<br>\s*(OPEN[^<]*)', html, re.S):
-        out[m.group(1)] = re.sub(r"\s+", " ", m.group(2)).strip()
+    # Parse each resort's own <div> separately. The old single-regex scan let
+    # one entry's ".*?" swallow the next entry, so a closed resort listed just
+    # before an open one stole the open one's OPEN detail (and the open one
+    # vanished from the map entirely) — e.g. Crystal Mountain was filed with
+    # Deer Valley's "20 trails, 7 lifts" and Palisades/Deer Valley/Schweitzer
+    # went missing, leaving them "closed" on the site while lifts spun.
+    for div in re.findall(r'class="opendetails inline">(.*?)</div>', html, re.S):
+        m = re.search(r'<a href="([a-z0-9.\-]+)-skireport\.html">[^<]+</a>.*?<br>\s*(OPEN[^<]*)', div, re.S)
+        if m:
+            out[m.group(1)] = re.sub(r"\s+", " ", m.group(2)).strip()
     return out
 
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120 pow-king daily refresh"}
@@ -173,6 +181,11 @@ def main():
                 status = "open" if report["open_flag"] == 1 or detail else "closed"
             else:
                 status = "unknown" if opened is None else ("open" if detail else "closed")
+            # Spinning lifts are direct evidence the resort is open, even if a
+            # status flag failed to parse (OnTheSnow) or the resort was missed
+            # on SkiCentral's list: trust the resort's own report over the flags.
+            if report and (report.get("lifts_open") or 0) > 0:
+                status = "open"
             if report and report.get("lifts_total") and status == "open":
                 detail = f"{report['lifts_open']} of {report['lifts_total']} lifts" + (f" · {report['base']:g}\" base" if report.get("base") else "")
             opens = (report or {}).get("opening_date") or r[6]
