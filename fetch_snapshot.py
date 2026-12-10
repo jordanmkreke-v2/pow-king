@@ -193,7 +193,7 @@ def main():
                 opens = report["opening_date"]
             # A projected opening date that has already passed while the resort
             # is still closed is stale (the resort delayed opening): drop it so
-            # the page shows "Opening TBA" instead of a date in the past.
+            # the page shows "TBA" instead of a date in the past.
             if status == "closed" and opens:
                 today = datetime.datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
                 if opens < today:

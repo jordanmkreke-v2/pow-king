@@ -374,7 +374,7 @@ function analyze(r) {
 
 function shortName(a) { return a.name.replace(/ (Mountain|Ski Valley)$/, "").replace("Aspen Snowmass", "Aspen").replace("Palisades Tahoe", "Palisades").replace("Arapahoe Basin", "A-Basin").toUpperCase(); }
 function heat(n) { return n >= 8 ? "heat h3" : n >= 3 ? "heat h2" : n >= 1 ? "heat h1" : ""; }
-function opensText(a) { if (a.isOpen) return "Open"; if (!a.opens) return "Opening TBA"; const today = a.days && a.days[PAST]; if (today && a.opens < today) return "Opening TBA"; return a.opens === today ? "Opens today" : "Opens " + new Date(a.opens + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
+function opensText(a) { if (a.isOpen) return "Open"; if (!a.opens) return "TBA"; const today = a.days && a.days[PAST]; if (today && a.opens < today) return "TBA"; return a.opens === today ? "Opens today" : "Opens " + new Date(a.opens + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
 function dayName(iso) { const d = new Date(iso + "T12:00:00"); return d.toLocaleDateString(undefined, { weekday: "short" }); }
 function longDay(iso) { const d = new Date(iso + "T12:00:00"); return d.toLocaleDateString(undefined, { weekday: "long" }); }
 
